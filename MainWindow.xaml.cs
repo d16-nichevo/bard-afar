@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Web;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Forms;
@@ -157,8 +156,19 @@ namespace BardAfar
             if (WatsonServer != null)
             {
                 if (path == null) throw new ArgumentNullException(nameof(path));
+
+                // URL-encode each path segment individually rather than the entire path.
+                // This preserves directory separators ('/') while correctly escaping special
+                // characters in filenames, such as '#', spaces and emoji. In particular,
+                // '#' must be encoded as '%23', otherwise browsers interpret it as the start
+                // of a URL fragment and omit the remainder of the filename from the request.
                 path = path.Replace(@"\", "/");
-                path = HttpUtility.UrlPathEncode(path);
+                string[] segments = path.Split('/');
+                for (int i = 0; i < segments.Length; i++)
+                {
+                    segments[i] = Uri.EscapeDataString(segments[i]);
+                }
+                path = string.Join("/", segments);
                 WatsonServer.Broadcast(Settings.Default.UrlPathWebSocket + path);
             }
         }
